@@ -30,15 +30,21 @@ function fakeLive(kind, before, after, version = [12, 3]) {
   track.devices.push(sirens);
   after.forEach(([n, t]) => track.devices.push(device(n, t)));
 
+  const created = { count: 0 };
   function LiveAPI(cb, p) {
     if (typeof cb === "string") { p = cb; cb = null; }
+    created.count++;
     if (p === "live_app") {
       this.call = (fn) => (fn === "get_major_version" ? version[0] : version[1]);
       return;
     }
-    const id = p === "this_device" ? sirens : p === "this_device canonical_parent" ? 1 : p === "live_set" ? 0 : Number(p.split(" ")[1]);
-    const o = objs.get(id);
-    this.id = String(id);
+    let o;
+    this.goto = (q) => {
+      const id = q === "this_device" ? sirens : q === "this_device canonical_parent" ? 1 : q === "live_set" ? 0 : Number(q.split(" ")[1]);
+      o = objs.get(id);
+      this.id = String(id);
+    };
+    this.goto(p);
     this.get = (k) => (Array.isArray(o[k]) ? o[k].flatMap((x) => ["id", x]) : [o[k]]);
     this.getstring = (k) => String(o[k]);
     this.set = (k, v) => { o[k] = v; };
@@ -63,8 +69,32 @@ function fakeLive(kind, before, after, version = [12, 3]) {
   vm.createContext(ctx);
   vm.runInContext(SRC("core.js") + "\n" + SRC("live.js").replace("__KIND__", kind), ctx);
   const names = () => track.devices.map((d) => objs.get(d).name);
-  return { ctx, objs, track, names, sirens, out };
+  return { ctx, objs, track, names, sirens, out, created };
 }
+
+test("Würfeln erzeugt keine neuen Live-API-Objekte (sonst stockt Live)", () => {
+  const L = fakeLive("audio", [], [["Mein Hall [=]", 2]]);
+  L.ctx.init(); L.ctx.maxlen(16); L.ctx.stage(0);
+  const afterInit = L.created.count;
+  for (let i = 0; i < 5; i++) { L.ctx.roll(); L.ctx.rollparams(); L.ctx.select(0); L.ctx.lock(2); }
+  assert.equal(L.created.count, afterInit);
+});
+
+test("Wildheit: gewählte Stufe zeigt ihr threat-Bild", () => {
+  const L = fakeLive("audio", [], []);
+  L.ctx.stage(1);
+  assert.deepEqual(JSON.parse(JSON.stringify(L.out.at(-1))),
+    [0, ["stagepics", "panda_calm.png", "moodeng_threat.png", "mandrake_calm.png"]]);
+});
+
+test("Kette wird als horizontale Auswahl beschriftet", () => {
+  const L = fakeLive("audio", [], [["Mein Hall [<]", 2]]);
+  L.ctx.init(); L.ctx.stage(2); L.ctx.maxlen(1); L.ctx.roll();
+  const chain = JSON.parse(JSON.stringify(L.out.filter((o) => o[1] && o[1][0] === "chain").at(-1)[1]));
+  assert.equal(chain[1], "1 Mein Hall <");
+  assert.match(chain[2], /^2 \S/);
+  assert.equal(chain.length, 3);
+});
 
 test("Audio: Kette landet rechts von Sirens, Limiter am Ende, eigene Geräte davor bleiben", () => {
   const L = fakeLive("audio", [["Mein EQ", 2]], []);
@@ -121,12 +151,6 @@ test("MIDI: Kette endet vor dem Instrument, kein Limiter", () => {
   assert.ok(!n.some((x) => x.endsWith("[SL]")));
   const chain = n.slice(1, -1).map((x) => x.replace(/ \[S\]$/, ""));
   assert.ok(chain.length >= 1 && chain.every((x) => L.ctx.MIDI_EFFECTS.includes(x)));
-});
-
-test("Wildheit: nur der Knopf der gewählten Stufe ist an", () => {
-  const L = fakeLive("audio", [], []);
-  L.ctx.stage(1);
-  assert.deepEqual(JSON.parse(JSON.stringify(L.out.at(-1))), [0, ["stagebtns", 0, 1, 0]]);
 });
 
 test("Unter Live 12.3: kein Würfeln, klare Meldung, Spur bleibt unverändert", () => {

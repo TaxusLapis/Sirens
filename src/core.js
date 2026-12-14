@@ -37,6 +37,11 @@ function formatName(info) {
   return f ? info.base + " [" + f + "]" : info.base;
 }
 
+// Beschriftung eines Platzes in der horizontalen Kettenauswahl, z. B. "2 Echo <".
+function chainLabel(info, i) {
+  return (i + 1) + " " + info.base + (info.lock ? " " + info.lock : "");
+}
+
 function randInt(lo, hi, rng) { // beide Grenzen inklusive
   return lo + Math.floor(rng() * (hi - lo + 1));
 }
@@ -114,7 +119,7 @@ function shouldRandomize(p) {
 if (typeof module !== "undefined") {
   module.exports = {
     AUDIO_EFFECTS: AUDIO_EFFECTS, MIDI_EFFECTS: MIDI_EFFECTS, SAFETY_LIMITER: SAFETY_LIMITER, LOCKS: LOCKS,
-    parseName: parseName, formatName: formatName, randInt: randInt, pickEffects: pickEffects,
+    parseName: parseName, formatName: formatName, chainLabel: chainLabel, randInt: randInt, pickEffects: pickEffects,
     isRemovable: isRemovable, planLayout: planLayout, randomValue: randomValue, shouldRandomize: shouldRandomize
   };
 }

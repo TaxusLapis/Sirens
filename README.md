@@ -30,9 +30,9 @@ Instrumente (auch VST-Instrumente) gehen nur auf MIDI-Spuren. Auf einer Audiospu
 | Länge max | höchste Kettenlänge (1–16) |
 | Wdh. max | wie oft derselbe Effekt höchstens vorkommen darf |
 | Stärke | 100 % = komplett neu, weniger = Variation um die aktuellen Werte |
-| Wildheit | Panda = Leise (Lautes begrenzt + Limiter) · Moo Deng = Wild (voll zufällig + Limiter) · Mandrake = Chaos (ohne Schutz). Die gewählte Stufe zeigt ihr wütendes Bild. |
+| Wildheit | Panda = Leise (Lautes begrenzt + Limiter) · Moo Deng = Wild (voll zufällig + Limiter) · Mandrake = Chaos (ohne Schutz). Bild anklicken oder den Schalter darunter nutzen; die gewählte Stufe zeigt ihr wütendes Bild. |
 | Bereich | *Eigene*: nur von Sirens eingefügte Geräte ersetzen · *Alle rechts*: alles Nicht-Fixierte rechts von Sirens |
-| Kette / Fixierung | Gerät wählen, dann fixieren: an seinem Ort, am Anfang oder am Ende |
+| Kette / Fixierung | Gerät in der Kettenleiste anklicken (Nummer, Name, Fixierzeichen = < >), dann fixieren: an seinem Ort, am Anfang oder am Ende |
 | Automatisch würfeln | alle N Takte (während der Wiedergabe) oder alle N Sekunden |
 
 Sirens merkt sich seine Geräte über ein Kürzel im Gerätenamen, zum Beispiel `Echo [S]`. Fixierte Geräte tragen zusätzlich `=`, `<` oder `>`. Du kannst auch eigene Geräte von Hand fixieren, indem du sie umbenennst, etwa in `Mein EQ [=]`.

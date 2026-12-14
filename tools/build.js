@@ -94,23 +94,19 @@ function buildPatcher(kind, code) {
   label("Nur Parameter", [42, 60, 90, 16]);
   const parMsg = msg("rollparams", [160, 250, 70, 20]); link(parBtn, parMsg); link(parMsg, js);
 
-  // Wildheit: unsichtbarer Schalter hält den gespeicherten, automatisierbaren Wert;
-  // sichtbar sind drei quadratische Bild-Knöpfe (aus = calm, an = threat).
-  label("Wildheit", [8, 84, 120, 16]);
-  const stage = enumParam("Stage", "Wildheit", ["Leise", "Wild", "Chaos"], 0, [200, 20, 132, 20], [8, 98, 132, 20],
-    { presentation: 0 });
+  // Wildheit: der Schalter (Leise/Wild/Chaos) hält den gespeicherten, automatisierbaren Wert.
+  // Darüber drei quadratische Bildfelder; eine unsichtbare Klickfläche auf jedem wählt die Stufe.
+  label("Wildheit", [8, 81, 120, 16]);
+  const stage = enumParam("Stage", "Wildheit", ["Leise", "Wild", "Chaos"], 0, [200, 20, 132, 15], [8, 142, 132, 15]);
   wire(stage, "stage", 20);
-  const stageBtns = ICONS.map((icon, i) => {
-    const x = 8 + i * 45;
-    const btn = box({ maxclass: "live.text", mode: 1, usepicture: 1, pictures: [icon + "_calm.png", icon + "_threat.png"],
-      text: "", texton: "", parameter_enable: 0, numinlets: 1, numoutlets: 2, outlettype: ["", ""],
-      patching_rect: [200 + i * 50, 300, 42, 42], presentation: 1, presentation_rect: [x, 100, 42, 42] });
-    const sel = obj("sel 1", [200 + i * 50, 350, 40, 20], 2, 2, ["bang", ""]);
-    const pick = msg(String(i), [200 + i * 50, 380, 20, 20]);
-    const again = obj("t b", [220 + i * 50, 380, 24, 20], 1, 1, ["bang"]); // Abschalten per Klick: Zustand wiederherstellen
-    link(btn, sel); link(sel, pick, 0); link(pick, stage); link(sel, again, 1); link(again, stage);
-    label(["Leise", "Wild", "Chaos"][i], [x, 144, 42, 16], { fontname: "Arial", fontsize: 9.0, textjustification: 1 });
-    return btn;
+  const stagePics = ICONS.map((icon, i) => box({ maxclass: "fpic", pic: icon + (i === 0 ? "_threat.png" : "_calm.png"),
+    autofit: 1, numinlets: 1, numoutlets: 1, outlettype: ["jit_matrix"],
+    patching_rect: [200 + i * 50, 300, 42, 42], presentation: 1, presentation_rect: [8 + i * 45, 98, 42, 42] }));
+  ICONS.forEach((icon, i) => {
+    const hit = box({ maxclass: "ubutton", numinlets: 1, numoutlets: 4, outlettype: ["bang", "bang", "", "int"],
+      parameter_enable: 0, patching_rect: [200 + i * 50, 350, 42, 42], presentation: 1, presentation_rect: [8 + i * 45, 98, 42, 42] });
+    const pick = msg(String(i), [200 + i * 50, 400, 20, 20]);
+    link(hit, pick); link(pick, stage);
   });
 
   // Spalte 2: Länge, Wiederholungen, Stärke, Bereich
@@ -124,12 +120,12 @@ function buildPatcher(kind, code) {
   label("Bereich", [144, 114, 110, 16]);
   wire(enumParam("Scope", "Bereich", ["Eigene", "Alle rechts"], 0, [340, 120, 110, 15], [144, 130, 110, 15]), "scope", 120);
 
-  // Spalte 3: Kette, Fixierung, Automatik, Status
-  label("Kette (Gerät wählen)", [264, 3, 196, 16]);
-  const menu = box({ maxclass: "umenu", numinlets: 1, numoutlets: 3, outlettype: ["int", "", ""],
-    patching_rect: [480, 20, 196, 20], presentation: 1, presentation_rect: [264, 20, 196, 20],
-    items: [], parameter_enable: 0 });
-  const sel = obj("prepend select", [480, 50, 90, 20], 1, 1); link(menu, sel); link(sel, js);
+  // Spalte 3: Kette (horizontal, Gerät anklicken), Fixierung, Automatik, Status
+  label("Kette (Gerät anklicken)", [264, 3, 368, 16]);
+  const chain = box({ maxclass: "tab", tabs: ["(leer)"], mode: 0, truncate: 1, rounded: 2, fontname: "Arial", fontsize: 9.0,
+    numinlets: 1, numoutlets: 3, outlettype: ["int", "", ""], parameter_enable: 0,
+    patching_rect: [480, 20, 368, 20], presentation: 1, presentation_rect: [264, 20, 368, 20] });
+  const sel = obj("prepend select", [480, 50, 90, 20], 1, 1); link(chain, sel); link(sel, js);
   label("Fixierung", [264, 44, 196, 16]);
   const lock = enumParam("Lock", "Fixierung", ["frei", "Ort", "Anfang", "Ende"], 0, [480, 80, 196, 16], [264, 60, 196, 16],
     {}, { parameter_invisible: 2, parameter_initial_enable: 0 }); // Zustand steckt im Gerätenamen
@@ -140,18 +136,19 @@ function buildPatcher(kind, code) {
   wire(intParam("Interval", "Intervall", 1, 64, 4, [550, 130, 40, 15], [330, 100, 40, 15]), "interval", 160);
   wire(enumParam("Unit", "Einheit", ["Takte", "Sek."], 0, [600, 130, 86, 15], [374, 100, 86, 15]), "unit", 180);
 
-  const status = label("", [264, 124, 196, 40], { fontname: "Arial", linecount: 2 });
+  const status = label("", [264, 124, 368, 40], { fontname: "Arial", linecount: 2 });
 
-  // Rückweg aus v8: Menü füllen, Fixierung anzeigen, Statuszeile
-  const route = obj("route menu lockstate info stagebtns", [20, 560, 200, 20], 1, 5);
+  // Rückweg aus v8: Kette beschriften und markieren, Fixierung, Statuszeile, Wildheitsbilder
+  const route = obj("route chain chainsel lockstate info stagepics", [20, 560, 260, 20], 1, 6);
   link(js, route);
-  link(route, menu, 0);
-  const unpack = obj("unpack 0 0 0", [280, 590, 80, 20], 1, 3, ["int", "int", "int"]); link(route, unpack, 3);
-  stageBtns.forEach((btn, i) => {
-    const set = obj("prepend set", [280 + i * 75, 620, 70, 20], 1, 1); link(unpack, set, i); link(set, btn);
+  const setTabs = obj("prepend tabs", [20, 590, 80, 20], 1, 1); link(route, setTabs, 0); link(setTabs, chain);
+  const setChain = obj("prepend set", [110, 590, 70, 20], 1, 1); link(route, setChain, 1); link(setChain, chain);
+  const setLock = obj("prepend set", [190, 590, 70, 20], 1, 1); link(route, setLock, 2); link(setLock, lock);
+  const setInfo = obj("prepend set", [270, 590, 70, 20], 1, 1); link(route, setInfo, 3); link(setInfo, status);
+  const unpack = obj("unpack s s s", [350, 590, 80, 20], 1, 3, ["", "", ""]); link(route, unpack, 4);
+  stagePics.forEach((pic, i) => {
+    const set = obj("prepend pic", [350 + i * 75, 620, 70, 20], 1, 1); link(unpack, set, i); link(set, pic);
   });
-  const setLock = obj("prepend set", [120, 590, 70, 20], 1, 1); link(route, setLock, 1); link(setLock, lock);
-  const setInfo = obj("prepend set", [200, 590, 70, 20], 1, 1); link(route, setInfo, 2); link(setInfo, status);
 
   return {
     patcher: {
@@ -162,7 +159,7 @@ function buildPatcher(kind, code) {
       openrect: [0, 0, 0, 169],
       openinpresentation: 1,
       default_fontsize: 10.0, default_fontface: 0, default_fontname: "Arial Bold",
-      gridsize: [8, 8], devicewidth: 470.0,
+      gridsize: [8, 8], devicewidth: 640.0,
       description: "Würfelt eine zufällige Kette aus Ableton-Werkseffekten.",
       boxes, lines, parameters,
       dependency_cache: PICTURES.map((name) => ({ name, bootpath: "", type: "PNG ", implicit: 1 })),

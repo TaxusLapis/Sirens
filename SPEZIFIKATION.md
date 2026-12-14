@@ -23,7 +23,7 @@ Zwei Max-for-Live-Geräte würfeln eine zufällige Kette aus Ableton-Werkseffekt
 
 - **A1 Kettenlänge:** Regler „Länge max“ X (1–16). Beim Würfeln wird n gleichverteilt aus 1…X gezogen.
 - **A2 Wiederholungen:** Regler „Wdh. max“ W (1–16, wirkt höchstens bis X). Kein Effekt kommt öfter als W-mal vor. W = 1 heißt keine Duplikate.
-- **A3 Wildheit** (drei quadratische Bild-Knöpfe nebeneinander; der Knopf der gewählten Stufe zeigt ihr „threat“-Bild, die anderen ihr „calm“-Bild):
+- **A3 Wildheit** (drei quadratische Bilder nebeneinander, jedes anklickbar, darunter der speicher- und automatisierbare Schalter Leise/Wild/Chaos; das Bild der gewählten Stufe zeigt ihr „threat“-Bild, die anderen ihr „calm“-Bild):
   1. *Leise* (Roter Panda): Parameter zufällig, aber Lautstärke-, Gain-, Drive-, Feedback- und Level-Parameter nie über ihrem Standardwert. Schutz-Limiter am Kettenende (nur Audio).
   2. *Wild* (Moo Deng): alle Parameter voll zufällig plus Schutz-Limiter (nur Audio).
   3. *Chaos* (Mandrake): alles voll zufällig, kein Schutz.
@@ -35,7 +35,7 @@ Zwei Max-for-Live-Geräte würfeln eine zufällige Kette aus Ableton-Werkseffekt
 - **A7 Bereich:**
   - *Eigene:* Nur von Sirens eingefügte Geräte werden ersetzt. Andere Geräte bleiben, wo sie sind.
   - *Alle rechts:* Alle nicht fixierten Geräte rechts von Sirens werden ersetzt.
-- **A8 Fixierung:** Gerät in der Liste wählen, dann *frei*, *Ort* (bleibt auf seinem Platz), *Anfang* (direkt nach Sirens) oder *Ende* (ans Kettenende). Fixierte Geräte und ihre Parameter bleiben beim Würfeln unverändert.
+- **A8 Fixierung:** Gerät in der horizontalen Kettenleiste anklicken, dann *frei*, *Ort* (bleibt auf seinem Platz), *Anfang* (direkt nach Sirens) oder *Ende* (ans Kettenende). Fixierte Geräte und ihre Parameter bleiben beim Würfeln unverändert.
 
 ## 4 Namensmarker
 
