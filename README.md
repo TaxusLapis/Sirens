@@ -13,8 +13,15 @@ Zwei Max-for-Live-Geräte für Ableton Live 12.3+. Sie würfeln eine zufällige 
 
 ## Benutzung
 
-- **Sirens Audio** auf eine Audio- oder MIDI-Spur hinter das Instrument legen.
-- **Sirens MIDI** auf eine MIDI-Spur vor das Instrument legen.
+Wohin welches Gerät gehört (Live gibt die Reihenfolge vor: MIDI-Effekte → Instrument → Audio-Effekte):
+
+| Gerät | Spur | Position |
+|---|---|---|
+| **Sirens Audio** | Audiospur | beliebig |
+| **Sirens Audio** | MIDI-Spur | rechts vom Instrument |
+| **Sirens MIDI** | nur MIDI-Spur | links vom Instrument |
+
+Instrumente (auch VST-Instrumente) gehen nur auf MIDI-Spuren. Auf einer Audiospur lehnt Live sie ab („Only audio effects can be inserted into an audio track“). Vor Sirens MIDI lässt Live kein Instrument zu, denn MIDI-Effekte stehen immer vor dem Instrument.
 - **Kette würfeln** setzt rechts von Sirens 1 bis „Länge max“ zufällige Effekte ein.
 - **Nur Parameter** würfelt nur die Werte neu.
 

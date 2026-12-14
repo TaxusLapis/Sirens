@@ -7,7 +7,7 @@ const vm = require("node:vm");
 
 const SRC = (f) => fs.readFileSync(path.join(__dirname, "..", "src", f), "utf8");
 
-function fakeLive(kind, before, after) {
+function fakeLive(kind, before, after, version = [12, 3]) {
   const objs = new Map();
   let next = 100;
   const midiNames = ["Arpeggiator", "CC Control", "Chord", "Note Length", "Pitch", "Random", "Scale", "Velocity"];
@@ -32,6 +32,10 @@ function fakeLive(kind, before, after) {
 
   function LiveAPI(cb, p) {
     if (typeof cb === "string") { p = cb; cb = null; }
+    if (p === "live_app") {
+      this.call = (fn) => (fn === "get_major_version" ? version[0] : version[1]);
+      return;
+    }
     const id = p === "this_device" ? sirens : p === "this_device canonical_parent" ? 1 : p === "live_set" ? 0 : Number(p.split(" ")[1]);
     const o = objs.get(id);
     this.id = String(id);
@@ -119,10 +123,19 @@ test("MIDI: Kette endet vor dem Instrument, kein Limiter", () => {
   assert.ok(chain.length >= 1 && chain.every((x) => L.ctx.MIDI_EFFECTS.includes(x)));
 });
 
-test("Wildheit: gewählte Stufe zeigt threat, die anderen calm", () => {
+test("Wildheit: nur der Knopf der gewählten Stufe ist an", () => {
   const L = fakeLive("audio", [], []);
   L.ctx.stage(1);
-  assert.deepEqual(JSON.parse(JSON.stringify(L.out.at(-1))), [0, ["stagepics", "panda_calm.png", "moodeng_threat.png", "mandrake_calm.png"]]);
+  assert.deepEqual(JSON.parse(JSON.stringify(L.out.at(-1))), [0, ["stagebtns", 0, 1, 0]]);
+});
+
+test("Unter Live 12.3: kein Würfeln, klare Meldung, Spur bleibt unverändert", () => {
+  const L = fakeLive("audio", [], [["Mein Hall", 2]], [12, 2]);
+  L.ctx.init();
+  const before = L.track.devices.slice();
+  L.ctx.roll();
+  assert.deepEqual(L.track.devices, before);
+  assert.match(String(L.out.at(-1)[2]), /12\.3/);
 });
 
 test("Nur Parameter: Geräte bleiben, Werte ändern sich", () => {

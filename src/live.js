@@ -8,7 +8,7 @@ var POOL = KIND === "midi" ? MIDI_EFFECTS : AUDIO_EFFECTS;
 var EFFECT_TYPE = KIND === "midi" ? 4 : 2; // Device.type: 2 = Audio-Effekt, 4 = MIDI-Effekt
 
 var settings = { maxlen: 4, maxrep: 1, strength: 1, stage: 1, scope: 0, auto: 0, unit: 0, interval: 4 };
-var ready = false, busy = false, selectedId = 0, menuIds = [];
+var ready = false, busy = false, tooOld = false, selectedId = 0, menuIds = [];
 var rollTask = null, paramTask = null, refreshTask = null, timerTask = null;
 var deviceObserver = null, timeObserver = null, lastBlock = null;
 
@@ -67,6 +67,7 @@ function insertAt(parent, entry, index) {
 
 // ---------- Würfeln ----------
 function doRoll() {
+  if (tooOld) return info("Kette würfeln braucht Live 12.3 oder neuer");
   var r = region();
   if (!r) return;
   busy = true;
@@ -138,12 +139,10 @@ function lock(k) {
 function maxlen(v) { settings.maxlen = Math.max(1, Math.round(v)); }
 function maxrep(v) { settings.maxrep = Math.max(1, Math.round(v)); }
 function strength(v) { settings.strength = Math.max(0, Math.min(1, v / 100)); }
-var STAGE_ICONS = ["panda", "moodeng", "mandrake"];
-function stage(v) { // Schalter liefert 0..2; gewählte Stufe zeigt ihr „threat“-Bild, die anderen „calm“
+function stage(v) { // Schalter liefert 0..2; nur der Knopf der gewählten Stufe ist an (zeigt „threat“)
   settings.stage = Math.round(v) + 1;
-  outlet(0, ["stagepics"].concat(STAGE_ICONS.map(function (n, i) {
-    return n + (i === settings.stage - 1 ? "_threat.png" : "_calm.png");
-  })));
+  var s = settings.stage - 1;
+  outlet(0, ["stagebtns", s === 0 ? 1 : 0, s === 1 ? 1 : 0, s === 2 ? 1 : 0]);
 }
 function scope(v) { settings.scope = Math.round(v); }
 function auto(v) { settings.auto = v ? 1 : 0; restartTimer(); }
@@ -180,7 +179,11 @@ function init() { // kommt von live.thisdevice, erst dann ist die Live-API nutzb
   timeObserver.property = "current_song_time";
   deviceObserver = new LiveAPI(function () { if (ready) refreshTask.schedule(0); }, "this_device canonical_parent");
   deviceObserver.property = "devices";
+  var app = new LiveAPI("live_app"); // insert_device gibt es erst ab Live 12.3
+  var major = Number(app.call("get_major_version")), minor = Number(app.call("get_minor_version"));
+  tooOld = major < 12 || (major === 12 && minor < 3);
   ready = true;
   refresh();
   restartTimer();
+  if (tooOld) info("Braucht Live 12.3 oder neuer (läuft: " + major + "." + minor + ")");
 }

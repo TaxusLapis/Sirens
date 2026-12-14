@@ -6,9 +6,8 @@ const path = require("node:path");
 
 const ROOT = path.join(__dirname, "..");
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p));
-const ICONS = ["panda", "moodeng", "mandrake"]; // Stufe 1–3; live.js wechselt calm/threat
+const ICONS = ["panda", "moodeng", "mandrake"]; // Stufe 1–3, je ein Knopf mit calm (aus) und threat (an)
 const PICTURES = ICONS.flatMap((n) => [n + "_calm.png", n + "_threat.png"]);
-const START_PICTURES = ICONS.map((n, i) => n + (i === 0 ? "_threat.png" : "_calm.png"));
 
 // ---------- Patcher-Bausteine ----------
 let nextId = 1;
@@ -95,11 +94,24 @@ function buildPatcher(kind, code) {
   label("Nur Parameter", [42, 60, 90, 16]);
   const parMsg = msg("rollparams", [160, 250, 70, 20]); link(parBtn, parMsg); link(parMsg, js);
 
+  // Wildheit: unsichtbarer Schalter hält den gespeicherten, automatisierbaren Wert;
+  // sichtbar sind drei quadratische Bild-Knöpfe (aus = calm, an = threat).
   label("Wildheit", [8, 84, 120, 16]);
-  const stage = enumParam("Stage", "Wildheit", ["Leise", "Wild", "Chaos"], 0, [200, 20, 132, 44], [8, 98, 132, 44],
-    { pictures: START_PICTURES, usepicture: 1, spacing_x: 2.0, spacing_y: 2.0 });
+  const stage = enumParam("Stage", "Wildheit", ["Leise", "Wild", "Chaos"], 0, [200, 20, 132, 20], [8, 98, 132, 20],
+    { presentation: 0 });
   wire(stage, "stage", 20);
-  label("Leise · Wild · Chaos", [8, 146, 132, 16], { fontname: "Arial", fontsize: 9.0 });
+  const stageBtns = ICONS.map((icon, i) => {
+    const x = 8 + i * 45;
+    const btn = box({ maxclass: "live.text", mode: 1, usepicture: 1, pictures: [icon + "_calm.png", icon + "_threat.png"],
+      text: "", texton: "", parameter_enable: 0, numinlets: 1, numoutlets: 2, outlettype: ["", ""],
+      patching_rect: [200 + i * 50, 300, 42, 42], presentation: 1, presentation_rect: [x, 100, 42, 42] });
+    const sel = obj("sel 1", [200 + i * 50, 350, 40, 20], 2, 2, ["bang", ""]);
+    const pick = msg(String(i), [200 + i * 50, 380, 20, 20]);
+    const again = obj("t b", [220 + i * 50, 380, 24, 20], 1, 1, ["bang"]); // Abschalten per Klick: Zustand wiederherstellen
+    link(btn, sel); link(sel, pick, 0); link(pick, stage); link(sel, again, 1); link(again, stage);
+    label(["Leise", "Wild", "Chaos"][i], [x, 144, 42, 16], { fontname: "Arial", fontsize: 9.0, textjustification: 1 });
+    return btn;
+  });
 
   // Spalte 2: Länge, Wiederholungen, Stärke, Bereich
   label("Länge max", [144, 22, 70, 16]);
@@ -131,10 +143,13 @@ function buildPatcher(kind, code) {
   const status = label("", [264, 124, 196, 40], { fontname: "Arial", linecount: 2 });
 
   // Rückweg aus v8: Menü füllen, Fixierung anzeigen, Statuszeile
-  const route = obj("route menu lockstate info stagepics", [20, 560, 200, 20], 1, 5);
+  const route = obj("route menu lockstate info stagebtns", [20, 560, 200, 20], 1, 5);
   link(js, route);
   link(route, menu, 0);
-  const setPics = obj("prepend pictures", [280, 590, 100, 20], 1, 1); link(route, setPics, 3); link(setPics, stage);
+  const unpack = obj("unpack 0 0 0", [280, 590, 80, 20], 1, 3, ["int", "int", "int"]); link(route, unpack, 3);
+  stageBtns.forEach((btn, i) => {
+    const set = obj("prepend set", [280 + i * 75, 620, 70, 20], 1, 1); link(unpack, set, i); link(set, btn);
+  });
   const setLock = obj("prepend set", [120, 590, 70, 20], 1, 1); link(route, setLock, 1); link(setLock, lock);
   const setInfo = obj("prepend set", [200, 590, 70, 20], 1, 1); link(route, setInfo, 2); link(setInfo, status);
 
