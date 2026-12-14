@@ -30,7 +30,7 @@ Instrumente (auch VST-Instrumente) gehen nur auf MIDI-Spuren. Auf einer Audiospu
 | Länge max | höchste Kettenlänge (1–16) |
 | Wdh. max | wie oft derselbe Effekt höchstens vorkommen darf |
 | Stärke | 100 % = komplett neu, weniger = Variation um die aktuellen Werte |
-| Wildheit | Panda = Leise (Lautes begrenzt + Limiter) · Moo Deng = Wild (voll zufällig + Limiter) · Mandrake = Chaos (ohne Schutz). Bild anklicken oder den Schalter darunter nutzen; die gewählte Stufe zeigt ihr wütendes Bild. |
+| Wildheit | Panda = Leise (Lautes begrenzt + Limiter) · Moo Deng = Wild (voll zufällig + Limiter) · Mandrake = Chaos (ohne Schutz). Bild anklicken oder den Schalter darunter nutzen; die gewählte Stufe zeigt ihr wütendes Bild. Ein Stufenwechsel würfelt die Parameter der Kette passend neu (wie „Nur Parameter“). |
 | Bereich | *Eigene*: nur von Sirens eingefügte Geräte ersetzen · *Alle rechts*: alles Nicht-Fixierte rechts von Sirens |
 | Kette / Fixierung | Gerät in der Kettenleiste anklicken (Nummer, Name, Fixierzeichen = < >), dann fixieren: an seinem Ort, am Anfang oder am Ende |
 | Automatisch würfeln | alle N Takte (während der Wiedergabe) oder alle N Sekunden |

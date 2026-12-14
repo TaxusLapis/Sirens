@@ -162,6 +162,20 @@ test("Unter Live 12.3: kein Würfeln, klare Meldung, Spur bleibt unverändert", 
   assert.match(String(L.out.at(-1)[2]), /12\.3/);
 });
 
+test("Wildheit wechseln würfelt die Parameter passend zur Stufe neu", () => {
+  const L = fakeLive("audio", [], []);
+  L.ctx.init(); L.ctx.stage(2); L.ctx.maxlen(8); L.ctx.roll();
+  const before = L.track.devices.slice();
+  const gains = () => L.track.devices.flatMap((d) => (L.objs.get(d).parameters || []))
+    .map((p) => L.objs.get(p)).filter((p) => p.name === "Output Gain").map((p) => p.value);
+  L.ctx.stage(0); // Leise: laute Regler höchstens auf ihrem Standardwert (0 dB)
+  assert.deepEqual(L.track.devices, before);
+  assert.ok(gains().every((g) => g <= 0));
+  const settledGains = gains();
+  L.ctx.stage(0); // gleiche Stufe erneut (z. B. beim Laden): nichts würfeln
+  assert.deepEqual(gains(), settledGains);
+});
+
 test("Nur Parameter: Geräte bleiben, Werte ändern sich", () => {
   const L = fakeLive("audio", [], []);
   L.ctx.init(); L.ctx.stage(2); L.ctx.maxlen(8); L.ctx.roll();

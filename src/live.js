@@ -8,7 +8,7 @@ var POOL = KIND === "midi" ? MIDI_EFFECTS : AUDIO_EFFECTS;
 var EFFECT_TYPE = KIND === "midi" ? 4 : 2; // Device.type: 2 = Audio-Effekt, 4 = MIDI-Effekt
 
 var settings = { maxlen: 4, maxrep: 1, strength: 1, stage: 1, scope: 0, auto: 0, unit: 0, interval: 4 };
-var ready = false, busy = false, tooOld = false, selectedId = 0, chainIds = [];
+var ready = false, settled = false, busy = false, tooOld = false, selectedId = 0, chainIds = [];
 var rollTask = null, paramTask = null, refreshTask = null, timerTask = null, jobTask = null, jobs = [];
 var deviceObserver = null, timeObserver = null, lastBlock = null;
 // Wenige, wiederverwendete Live-API-Objekte: Jedes Objekt meldet sich bei Live an und wird bei
@@ -154,10 +154,12 @@ function maxrep(v) { settings.maxrep = Math.max(1, Math.round(v)); }
 function strength(v) { settings.strength = Math.max(0, Math.min(1, v / 100)); }
 var STAGE_ICONS = ["panda", "moodeng", "mandrake"]; // wie ICONS in tools/build.js
 function stage(v) { // Schalter liefert 0..2; die gewählte Stufe zeigt ihr „threat“-Bild, die anderen „calm“
-  settings.stage = Math.round(v) + 1;
+  var s = Math.round(v) + 1, changed = s !== settings.stage;
+  settings.stage = s;
   outlet(0, ["stagepics"].concat(STAGE_ICONS.map(function (n, i) {
-    return n + (i === settings.stage - 1 ? "_threat.png" : "_calm.png");
+    return n + (i === s - 1 ? "_threat.png" : "_calm.png");
   })));
+  if (changed && settled) rollparams(); // neue Stufe gleich hörbar; nicht beim Laden des Sets
 }
 function scope(v) { settings.scope = Math.round(v); }
 function auto(v) { settings.auto = v ? 1 : 0; restartTimer(); }
@@ -206,5 +208,7 @@ function init() { // kommt von live.thisdevice, erst dann ist die Live-API nutzb
   ready = true;
   refresh();
   restartTimer();
+  // Beim Laden senden alle Regler ihren Wert erneut; erst danach würfelt ein Stufenwechsel.
+  new Task(function () { settled = true; }).schedule(200);
   if (tooOld) info("Braucht Live 12.3 oder neuer (läuft: " + major + "." + minor + ")");
 }
