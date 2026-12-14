@@ -14,9 +14,16 @@ var AUDIO_EFFECTS = [
   "Spectrum", "Tuner", "Utility", "Vinyl Distortion", "Vocoder"
 ];
 var MIDI_EFFECTS = [
-  "Arpeggiator", "CC Control", "Chord", "Note Length", "Pitch", "Random", "Scale", "Velocity"
+  "Arpeggiator", "CC Control", "Chord", "Note Length", "Pitch", "Random", "Velocity"  // Scale bewusst nicht (Wunsch des Nutzers)
 ];
 var SAFETY_LIMITER = "Limiter";
+// Effekte, die oft ganz stumm schalten (Gate-Modus, fehlender Träger, Schwelle, Aufnahmezustand);
+// in den Stufen Leise und Wild nicht im Pool.
+var QUIET_EFFECTS = ["Beat Repeat", "Gate", "Looper", "Vocoder"];
+
+function poolFor(pool, stage) {
+  return stage < 3 ? pool.filter(function (n) { return QUIET_EFFECTS.indexOf(n) < 0; }) : pool;
+}
 
 // Marker im Gerätenamen, z. B. "Echo [S]" oder "Reverb [S<]".
 //   S = von Sirens eingefügt, L = Schutz-Limiter,
@@ -97,11 +104,18 @@ function planLayout(items, newNames, scope, wantLimiter) {
 
 // Parameter, die laut werden können; in Stufe 1 nie über ihren Standardwert.
 var RISKY_RE = /gain|volume|\bvol\b|output|\bout\b|drive|feedback|level|boost|makeup/i;
+var LEVEL_RE = /gain|volume|\bvol\b|output|\bout\b|level|makeup/i; // Pegel: zu weit unten = Stille
+var MUTE_RE = /\bmute\b/i;
 
 // Neuer Wert für einen Parameter. p: {name, min, max, value, quantized, defaultValue}
 // stage 1 = gezähmt, 2/3 = voll zufällig; strength 0…1 mischt zwischen aktuell und Zufall.
 function randomValue(p, strength, stage, rng) {
   var lo = p.min, hi = p.max;
+  if (stage < 3 && MUTE_RE.test(p.name)) return p.min; // Stummschalter bleibt aus
+  if (stage < 3 && LEVEL_RE.test(p.name)) { // Pegel höchstens ein Viertel des Wegs unter den Standardwert
+    var ref = p.defaultValue != null ? p.defaultValue : p.value;
+    lo = Math.max(lo, ref - (ref - lo) / 4);
+  }
   if (stage === 1 && RISKY_RE.test(p.name)) {
     var cap = p.defaultValue != null ? p.defaultValue : p.value;
     hi = Math.max(lo, Math.min(hi, cap));
@@ -118,7 +132,7 @@ function shouldRandomize(p) {
 
 if (typeof module !== "undefined") {
   module.exports = {
-    AUDIO_EFFECTS: AUDIO_EFFECTS, MIDI_EFFECTS: MIDI_EFFECTS, SAFETY_LIMITER: SAFETY_LIMITER, LOCKS: LOCKS,
+    AUDIO_EFFECTS: AUDIO_EFFECTS, MIDI_EFFECTS: MIDI_EFFECTS, SAFETY_LIMITER: SAFETY_LIMITER, LOCKS: LOCKS, poolFor: poolFor,
     parseName: parseName, formatName: formatName, chainLabel: chainLabel, randInt: randInt, pickEffects: pickEffects,
     isRemovable: isRemovable, planLayout: planLayout, randomValue: randomValue, shouldRandomize: shouldRandomize
   };

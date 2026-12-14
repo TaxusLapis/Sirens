@@ -15,7 +15,7 @@ Zwei Max-for-Live-Geräte würfeln eine zufällige Kette aus Ableton-Werkseffekt
 |---|---|---|
 | Form | Max-for-Live-Gerät statt VST3 | Nur über die Live-Schnittstelle (`Track.insert_device`) lassen sich Ableton-Werkseffekte einfügen; ein VST kann das nicht. |
 | Live-Version | 12.3 oder neuer | `insert_device` gibt es erst seit Live 12.3. |
-| Effekt-Pool | alle nativen Werkseffekte des Typs | Racks, Max-for-Live-Werksgeräte (LFO, Shaper, Note Echo …) kann `insert_device` nicht; External Audio Effect fehlt bewusst (schickt Audio an die Hardware). |
+| Effekt-Pool | alle nativen Werkseffekte des Typs | Racks, Max-for-Live-Werksgeräte (LFO, Shaper, Note Echo …) kann `insert_device` nicht; External Audio Effect fehlt bewusst (schickt Audio an die Hardware); Scale (MIDI) fehlt auf Wunsch. |
 | Code | JavaScript im `v8.codebox` (Max 9) | Code steckt in der Gerätedatei, keine Zusatzdateien. Reine Logik (`src/core.js`) ist ohne Live in Node testbar. |
 | Gedächtnis | Marker im Gerätenamen | Der Name wird mit dem Live-Set gespeichert und ist sichtbar. Ids der Live-API sind nicht dauerhaft. |
 
@@ -26,6 +26,8 @@ Zwei Max-for-Live-Geräte würfeln eine zufällige Kette aus Ableton-Werkseffekt
 - **A3 Wildheit** (drei quadratische Bilder nebeneinander, jedes anklickbar, darunter der speicher- und automatisierbare Schalter Leise/Wild/Chaos; das Bild der gewählten Stufe zeigt ihr „threat“-Bild, die anderen ihr „calm“-Bild):
   1. *Leise* (Roter Panda): Parameter zufällig, aber Lautstärke-, Gain-, Drive-, Feedback- und Level-Parameter nie über ihrem Standardwert. Schutz-Limiter am Kettenende (nur Audio).
   2. *Wild* (Moo Deng): alle Parameter voll zufällig plus Schutz-Limiter (nur Audio).
+
+  Gegen Stille in Stufe 1 und 2: Pegel-Regler (Gain, Volume, Output, Level, Makeup) fallen höchstens ein Viertel des Wegs unter ihren Standardwert, Mute bleibt aus, und Beat Repeat, Gate, Looper, Vocoder kommen nicht in die Kette.
   3. *Chaos* (Mandrake): alles voll zufällig, kein Schutz.
 - **A4 Stärke** (0–100 %): 100 % würfelt komplett neu, weniger variiert nur um den aktuellen Wert. Bei neu eingefügten Geräten ist das der Standardwert.
 - **A5 Würfeln:**

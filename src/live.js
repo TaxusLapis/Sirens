@@ -43,28 +43,35 @@ function region() {
   return { start: start + 1, items: items };
 }
 
-function randomizeDevice(id) {
-  idsOf(at(cur, id).get("parameters")).forEach(function (pid) {
+function randomizeParams(pids) {
+  pids.forEach(function (pid) {
     at(pcur, pid);
     var q = { name: str(pcur, "name"), state: num(pcur, "state"), isEnabled: num(pcur, "is_enabled") === 1 };
     if (!shouldRandomize(q)) return;
     q.min = num(pcur, "min"); q.max = num(pcur, "max"); q.quantized = num(pcur, "is_quantized") === 1;
     q.value = num(pcur, "value");
-    // default_value nur dort lesen, wo randomValue es braucht (Stufe 1, lauter Regler)
-    if (settings.stage === 1 && !q.quantized && RISKY_RE.test(q.name)) q.defaultValue = num(pcur, "default_value");
+    // default_value nur dort lesen, wo randomValue es braucht (Schutz der Stufen 1–2 für laute/leise Regler)
+    if (settings.stage < 3 && !q.quantized && RISKY_RE.test(q.name)) q.defaultValue = num(pcur, "default_value");
     pcur.set("value", randomValue(q, settings.strength, settings.stage, Math.random));
   });
 }
 
-// Parameter-Würfeln läuft gerätweise in kleinen Schritten, damit Live bedienbar bleibt.
+// Alles, was Live verändert, läuft in kleinen Schritten über jobTask, damit Live bedienbar bleibt:
+// je ein Gerät einfügen/verschieben bzw. je 8 Parameter würfeln pro Schritt.
 function queueRandomize(ids) {
-  ids.forEach(function (id) { jobs.push(function () { randomizeDevice(id); }); });
+  ids.forEach(function (id) {
+    jobs.push(function () {
+      var pids = idsOf(at(cur, id).get("parameters"));
+      for (var i = 0; i < pids.length; i += 8) jobs.push(randomizeParams.bind(null, pids.slice(i, i + 8)));
+    });
+  });
   jobTask.schedule(0);
 }
 function runJob() {
   var job = jobs.shift();
-  if (job) job();
-  if (jobs.length) jobTask.schedule(5);
+  try { if (job) job(); } catch (e) { jobs = []; busy = false; info("Fehler: " + e.message); }
+  if (jobs.length) return jobTask.schedule(5);
+  cur.id = 0; pcur.id = 0; // nichts mehr verfolgen, sonst meldet Live jede Kettenänderung an diese Objekte
 }
 
 function insertAt(entry, index) {
@@ -79,41 +86,51 @@ function insertAt(entry, index) {
 // ---------- Würfeln ----------
 function doRoll() {
   if (tooOld) return info("Kette würfeln braucht Live 12.3 oder neuer");
+  if (busy) return; // eine Kette baut sich noch auf
   var r = region();
   if (!r) return;
   busy = true;
   jobs = [];
   var n = randInt(1, settings.maxlen, Math.random);
-  var names = pickEffects(POOL, n, Math.min(settings.maxrep, settings.maxlen), Math.random);
+  var names = pickEffects(poolFor(POOL, settings.stage), n, Math.min(settings.maxrep, settings.maxlen), Math.random);
   var plan = planLayout(r.items, names, settings.scope, KIND === "audio" && settings.stage < 3);
-  for (var i = r.items.length - 1; i >= 0; i--) // von rechts löschen, damit Indizes stimmen
-    if (plan.remove.indexOf(r.items[i].id) >= 0) parent.call("delete_device", r.start + i);
   var pos = r.start, fresh = [];
-  plan.order.forEach(function (entry) {
-    if (entry.insert) {
-      var id = insertAt(entry, pos);
-      if (!id) return;
-      if (!entry.limiter) fresh.push(id);
-      pos++;
-      return;
-    }
-    // Fixierte Geräte rücken nur nach links (alles davor ist schon fertig).
-    if (deviceIds().indexOf(entry.id) !== pos) song.call("move_device", "id", entry.id, "id", Number(parent.id), pos);
-    pos++;
+  jobs.push(function () {
+    for (var i = r.items.length - 1; i >= 0; i--) // von rechts löschen, damit Indizes stimmen
+      if (plan.remove.indexOf(r.items[i].id) >= 0) parent.call("delete_device", r.start + i);
   });
-  busy = false;
-  info(names.length + " Effekte gewürfelt");
-  refresh();
-  queueRandomize(fresh);
+  plan.order.forEach(function (entry) {
+    jobs.push(function () {
+      if (entry.insert) {
+        var id = insertAt(entry, pos);
+        if (!id) return;
+        if (!entry.limiter) fresh.push(id);
+        pos++;
+        return;
+      }
+      // Fixierte Geräte rücken nur nach links (alles davor ist schon fertig).
+      if (deviceIds().indexOf(entry.id) !== pos) song.call("move_device", "id", entry.id, "id", Number(parent.id), pos);
+      pos++;
+    });
+  });
+  jobs.push(function () {
+    busy = false;
+    info(names.length + " Effekte gewürfelt");
+    refresh();
+    queueRandomize(fresh);
+  });
+  jobTask.schedule(0);
 }
 
 function doRollParams() {
+  if (busy) return;
   var r = region();
   if (!r) return;
   var ids = r.items.filter(function (it) { return !it.info.limiter && isRemovable(it.info, settings.scope); })
     .map(function (it) { return it.id; });
   info(ids.length ? "Parameter von " + ids.length + " Geräten neu"
     : "Keine Sirens-Geräte rechts: erst Kette würfeln oder Bereich „Alle rechts“");
+  jobs = []; // altes Parameter-Würfeln abbrechen, statt Schritte aufzustauen
   queueRandomize(ids);
 }
 
@@ -171,6 +188,8 @@ function restartTimer() {
   if (!ready) return;
   timerTask.cancel();
   lastBlock = null; // Takt-Modus wertet die Songzeit-Beobachtung in onSongTime aus
+  if (settings.auto && settings.unit === 0) { timeObserver.path = "live_set"; timeObserver.property = "current_song_time"; }
+  else timeObserver.id = 0; // sonst ruft Live während der Wiedergabe ständig onSongTime auf
   if (settings.auto && settings.unit === 1) {
     timerTask.interval = settings.interval * 1000;
     timerTask.repeat(-1, timerTask.interval); // erst nach einem Intervall, nicht sofort

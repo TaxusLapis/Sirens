@@ -58,7 +58,18 @@ test("randomValue: Stufe 1 begrenzt laute Parameter, Stärke 0 ändert nichts", 
   assert.equal(c.randomValue(gain, 0, 3, Math.random), 0);
   const q = { name: "Mode", min: 0, max: 3, value: 1, quantized: true };
   for (let i = 0; i < 200; i++) assert.ok(Number.isInteger(c.randomValue(q, 1, 3, Math.random)));
-  assert.equal(c.randomValue({ ...gain, value: 20 }, 0.5, 1, seq(0)), -8); // 20 halb Richtung -36
+  assert.equal(c.randomValue({ ...gain, value: 20 }, 0.5, 3, seq(0)), -8); // 20 halb Richtung -36
+});
+
+test("Stufen 1–2 vermeiden Stille: Pegel nicht tief, Mute aus, keine stummen Effekte", () => {
+  const gain = { name: "Gain", min: -36, max: 36, value: 0, defaultValue: 0, quantized: false };
+  for (let i = 0; i < 300; i++) assert.ok(c.randomValue(gain, 1, 2, Math.random) >= -9);
+  assert.equal(c.randomValue(gain, 1, 3, seq(0)), -36); // Chaos: ohne Schutz
+  const mute = { name: "Mute", min: 0, max: 1, value: 1, quantized: true };
+  assert.equal(c.randomValue(mute, 1, 1, seq(0.99)), 0);
+  assert.ok(!c.poolFor(c.AUDIO_EFFECTS, 2).includes("Gate"));
+  assert.ok(c.poolFor(c.AUDIO_EFFECTS, 3).includes("Gate"));
+  assert.ok(!c.MIDI_EFFECTS.includes("Scale"));
 });
 
 test("shouldRandomize überspringt Device On und gesperrte Parameter", () => {
