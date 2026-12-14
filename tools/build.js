@@ -1,12 +1,14 @@
 // Baut release/Sirens Audio.amxd und release/Sirens MIDI.amxd. Aufruf: node tools/build.js
 // Ein .amxd ist ein Max-Patcher (JSON) in einem kleinen Binär-Container; eingebettete Dateien
-// (hier die Symbol-SVGs) liegen im selben Container, wie bei einem in Max „eingefrorenen“ Gerät.
+// (hier die Wildheits-Icons) liegen im selben Container, wie bei einem in Max „eingefrorenen“ Gerät.
 const fs = require("node:fs");
 const path = require("node:path");
 
 const ROOT = path.join(__dirname, "..");
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p));
-const PICTURES = ["leise.svg", "wild.svg", "chaos.svg"];
+const ICONS = ["mandrake", "panda", "moodeng"]; // Stufe 1–3; live.js wechselt calm/threat
+const PICTURES = ICONS.flatMap((n) => [n + "_calm.png", n + "_threat.png"]);
+const START_PICTURES = ICONS.map((n, i) => n + (i === 0 ? "_threat.png" : "_calm.png"));
 
 // ---------- Patcher-Bausteine ----------
 let nextId = 1;
@@ -94,10 +96,10 @@ function buildPatcher(kind, code) {
   const parMsg = msg("rollparams", [160, 250, 70, 20]); link(parBtn, parMsg); link(parMsg, js);
 
   label("Wildheit", [8, 84, 120, 16]);
-  const stage = enumParam("Stage", "Wildheit", ["Leise", "Wild", "Chaos"], 0, [200, 20, 124, 40], [8, 100, 124, 40],
-    { pictures: PICTURES, usepicture: 1, spacing_x: 3.0, spacing_y: 3.0 });
+  const stage = enumParam("Stage", "Wildheit", ["Leise", "Wild", "Chaos"], 0, [200, 20, 132, 44], [8, 98, 132, 44],
+    { pictures: START_PICTURES, usepicture: 1, spacing_x: 2.0, spacing_y: 2.0 });
   wire(stage, "stage", 20);
-  label("Leise · Wild · Chaos", [8, 144, 124, 16], { fontname: "Arial", fontsize: 9.0 });
+  label("Leise · Wild · Chaos", [8, 146, 132, 16], { fontname: "Arial", fontsize: 9.0 });
 
   // Spalte 2: Länge, Wiederholungen, Stärke, Bereich
   label("Länge max", [144, 22, 70, 16]);
@@ -129,9 +131,10 @@ function buildPatcher(kind, code) {
   const status = label("", [264, 124, 196, 40], { fontname: "Arial", linecount: 2 });
 
   // Rückweg aus v8: Menü füllen, Fixierung anzeigen, Statuszeile
-  const route = obj("route menu lockstate info", [20, 560, 160, 20], 1, 4);
+  const route = obj("route menu lockstate info stagepics", [20, 560, 200, 20], 1, 5);
   link(js, route);
   link(route, menu, 0);
+  const setPics = obj("prepend pictures", [280, 590, 100, 20], 1, 1); link(route, setPics, 3); link(setPics, stage);
   const setLock = obj("prepend set", [120, 590, 70, 20], 1, 1); link(route, setLock, 1); link(setLock, lock);
   const setInfo = obj("prepend set", [200, 590, 70, 20], 1, 1); link(route, setInfo, 2); link(setInfo, status);
 
@@ -147,7 +150,7 @@ function buildPatcher(kind, code) {
       gridsize: [8, 8], devicewidth: 470.0,
       description: "Würfelt eine zufällige Kette aus Ableton-Werkseffekten.",
       boxes, lines, parameters,
-      dependency_cache: PICTURES.map((name) => ({ name, bootpath: "", type: "svg ", implicit: 1 })),
+      dependency_cache: PICTURES.map((name) => ({ name, bootpath: "", type: "PNG ", implicit: 1 })),
       latency: 0, is_mpe: 0,
       project: { version: 1, amxdtype: kind === "midi" ? 0x6d6d6d6d : 0x61616161, readonly: 0,
         contents: { patchers: {}, media: {} }, layout: {}, searchpath: {}, detailsvisible: 0 },
@@ -187,7 +190,7 @@ for (const kind of ["audio", "midi"]) {
   if (code === source) throw new Error("KIND-Platzhalter nicht gefunden");
   const name = `Sirens ${kind === "midi" ? "MIDI" : "Audio"}.amxd`;
   const json = JSON.stringify(buildPatcher(kind, code), null, "\t");
-  const pics = PICTURES.map((p) => ({ name: p, type: "svg ", data: read("art", p) }));
+  const pics = PICTURES.map((p) => ({ name: p, type: "PNG ", data: read("art", p) }));
   fs.writeFileSync(path.join(ROOT, "release", name), amxd(kind, name, json, pics));
   console.log("geschrieben: release/" + name);
 }

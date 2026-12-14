@@ -23,10 +23,10 @@ Zwei Max-for-Live-Geräte würfeln eine zufällige Kette aus Ableton-Werkseffekt
 
 - **A1 Kettenlänge:** Regler „Länge max“ X (1–16). Beim Würfeln wird n gleichverteilt aus 1…X gezogen.
 - **A2 Wiederholungen:** Regler „Wdh. max“ W (1–16, wirkt höchstens bis X). Kein Effekt kommt öfter als W-mal vor. W = 1 heißt keine Duplikate.
-- **A3 Wildheit** (Schalter mit Symbolen):
-  1. *Leise* (Finger vor dem Mund): Parameter zufällig, aber Lautstärke-, Gain-, Drive-, Feedback- und Level-Parameter nie über ihrem Standardwert. Schutz-Limiter am Kettenende (nur Audio).
-  2. *Wild* (wütender kleiner Panda): alle Parameter voll zufällig plus Schutz-Limiter (nur Audio).
-  3. *Chaos* (Zwergflusspferd-Baby): alles voll zufällig, kein Schutz.
+- **A3 Wildheit** (Schalter mit Icons; die gewählte Stufe zeigt ihr „threat“-Bild, die anderen ihr „calm“-Bild):
+  1. *Leise* (Mandrake): Parameter zufällig, aber Lautstärke-, Gain-, Drive-, Feedback- und Level-Parameter nie über ihrem Standardwert. Schutz-Limiter am Kettenende (nur Audio).
+  2. *Wild* (Roter Panda): alle Parameter voll zufällig plus Schutz-Limiter (nur Audio).
+  3. *Chaos* (Moo Deng): alles voll zufällig, kein Schutz.
 - **A4 Stärke** (0–100 %): 100 % würfelt komplett neu, weniger variiert nur um den aktuellen Wert. Bei neu eingefügten Geräten ist das der Standardwert.
 - **A5 Würfeln:**
   - Knopf „Kette würfeln“, automatisierbar und auf MIDI mappbar.
@@ -52,7 +52,7 @@ Zwei Max-for-Live-Geräte würfeln eine zufällige Kette aus Ableton-Werkseffekt
 |---|---|
 | `src/core.js` | Würfel-Logik: Effektlisten, Namensmarker, Auswahl, Anordnung, Parameterwerte |
 | `src/live.js` | Live-Anbindung: Geräte einfügen, löschen, verschieben, umbenennen; Oberfläche; Zeitsteuerung |
-| `art/*.svg` | Symbole der drei Wildheitsstufen |
+| `art/*_calm.png`, `art/*_threat.png` | Icons der drei Wildheitsstufen (aus den Vorlagen des Nutzers, aufbereitet mit `tools/icons.py`) |
 | `tools/build.js` | erzeugt `release/Sirens Audio.amxd` und `release/Sirens MIDI.amxd` |
 | `tests/*.test.js` | Tests der Logik und der Live-Anbindung gegen ein nachgebautes Mini-Live |
 

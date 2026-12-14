@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#000000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-  <!-- Stufe 1 „gezähmt“: Gesicht mit Zeigefinger vor dem geschlossenen Mund -->
-  <circle cx="14" cy="13" r="11"/>
-  <path d="M7.5 10q2-1.6 4 0M16.5 10q2-1.6 4 0"/>
-  <path d="M8.5 18.5h3M16.5 18.5h3"/>
-  <rect x="12" y="14.5" width="4" height="11" rx="2"/>
-  <rect x="9" y="23.5" width="10" height="7" rx="3"/>
-</svg>

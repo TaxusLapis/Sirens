@@ -119,6 +119,12 @@ test("MIDI: Kette endet vor dem Instrument, kein Limiter", () => {
   assert.ok(chain.length >= 1 && chain.every((x) => L.ctx.MIDI_EFFECTS.includes(x)));
 });
 
+test("Wildheit: gewählte Stufe zeigt threat, die anderen calm", () => {
+  const L = fakeLive("audio", [], []);
+  L.ctx.stage(1);
+  assert.deepEqual(JSON.parse(JSON.stringify(L.out.at(-1))), [0, ["stagepics", "mandrake_calm.png", "panda_threat.png", "moodeng_calm.png"]]);
+});
+
 test("Nur Parameter: Geräte bleiben, Werte ändern sich", () => {
   const L = fakeLive("audio", [], []);
   L.ctx.init(); L.ctx.stage(2); L.ctx.maxlen(8); L.ctx.roll();

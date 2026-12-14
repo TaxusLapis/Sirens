@@ -23,7 +23,7 @@ Zwei Max-for-Live-Geräte für Ableton Live 12.3+. Sie würfeln eine zufällige 
 | Länge max | höchste Kettenlänge (1–16) |
 | Wdh. max | wie oft derselbe Effekt höchstens vorkommen darf |
 | Stärke | 100 % = komplett neu, weniger = Variation um die aktuellen Werte |
-| Wildheit | Leise (Lautes begrenzt + Limiter) · Wild (voll zufällig + Limiter) · Chaos (ohne Schutz) |
+| Wildheit | Mandrake = Leise (Lautes begrenzt + Limiter) · Panda = Wild (voll zufällig + Limiter) · Moo Deng = Chaos (ohne Schutz). Die gewählte Stufe zeigt ihr wütendes Bild. |
 | Bereich | *Eigene*: nur von Sirens eingefügte Geräte ersetzen · *Alle rechts*: alles Nicht-Fixierte rechts von Sirens |
 | Kette / Fixierung | Gerät wählen, dann fixieren: an seinem Ort, am Anfang oder am Ende |
 | Automatisch würfeln | alle N Takte (während der Wiedergabe) oder alle N Sekunden |
@@ -39,7 +39,7 @@ node --test tests
 node tools/build.js
 ```
 
-Node.js genügt, weitere Abhängigkeiten gibt es nicht. Details stehen in der [SPEZIFIKATION.md](SPEZIFIKATION.md).
+Node.js genügt, weitere Abhängigkeiten gibt es nicht. Nur wenn sich die Icon-Vorlagen ändern: `python tools/icons.py "<Ordner>"` (braucht Pillow). Details stehen in der [SPEZIFIKATION.md](SPEZIFIKATION.md).
 
 ## Lizenz
 

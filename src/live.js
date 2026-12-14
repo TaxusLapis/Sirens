@@ -138,7 +138,13 @@ function lock(k) {
 function maxlen(v) { settings.maxlen = Math.max(1, Math.round(v)); }
 function maxrep(v) { settings.maxrep = Math.max(1, Math.round(v)); }
 function strength(v) { settings.strength = Math.max(0, Math.min(1, v / 100)); }
-function stage(v) { settings.stage = Math.round(v) + 1; } // Schalter liefert 0..2
+var STAGE_ICONS = ["mandrake", "panda", "moodeng"];
+function stage(v) { // Schalter liefert 0..2; gewählte Stufe zeigt ihr „threat“-Bild, die anderen „calm“
+  settings.stage = Math.round(v) + 1;
+  outlet(0, ["stagepics"].concat(STAGE_ICONS.map(function (n, i) {
+    return n + (i === settings.stage - 1 ? "_threat.png" : "_calm.png");
+  })));
+}
 function scope(v) { settings.scope = Math.round(v); }
 function auto(v) { settings.auto = v ? 1 : 0; restartTimer(); }
 function unit(v) { settings.unit = Math.round(v); restartTimer(); } // 0 = Takte, 1 = Sekunden
