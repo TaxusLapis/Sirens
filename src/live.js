@@ -16,7 +16,8 @@ var deviceObserver = null, timeObserver = null, lastBlock = null;
 var me = null, parent = null, song = null, cur = null, pcur = null;
 
 // ---------- Hilfen ----------
-function at(api, id) { api.goto("id " + id); return api; }
+// Ziel wechseln wie Abletons eigener M4L-Code (M4L.chooser.js): id bzw. path setzen; goto("id n") greift nicht.
+function at(api, id) { api.id = id; return api; }
 function idsOf(list) { // ["id", 3, "id", 7] -> [3, 7]
   var out = [];
   for (var i = 0; i < list.length; i++) if (list[i] === "id") out.push(Number(list[i + 1]));
@@ -29,7 +30,7 @@ function deviceIds() { return idsOf(parent.get("devices")); }
 
 // Bereich rechts von Sirens: alle direkt folgenden Geräte desselben Effekt-Typs.
 function region() {
-  parent.goto("this_device canonical_parent"); // falls Sirens auf eine andere Spur gezogen wurde
+  parent.path = "this_device canonical_parent"; // falls Sirens auf eine andere Spur gezogen wurde
   var ids = deviceIds();
   var start = ids.indexOf(Number(me.id));
   if (start < 0) return null;
@@ -111,7 +112,8 @@ function doRollParams() {
   if (!r) return;
   var ids = r.items.filter(function (it) { return !it.info.limiter && isRemovable(it.info, settings.scope); })
     .map(function (it) { return it.id; });
-  info("Parameter von " + ids.length + " Geräten neu");
+  info(ids.length ? "Parameter von " + ids.length + " Geräten neu"
+    : "Keine Sirens-Geräte rechts: erst Kette würfeln oder Bereich „Alle rechts“");
   queueRandomize(ids);
 }
 

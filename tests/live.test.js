@@ -38,13 +38,13 @@ function fakeLive(kind, before, after, version = [12, 3]) {
       this.call = (fn) => (fn === "get_major_version" ? version[0] : version[1]);
       return;
     }
-    let o;
-    this.goto = (q) => {
-      const id = q === "this_device" ? sirens : q === "this_device canonical_parent" ? 1 : q === "live_set" ? 0 : Number(q.split(" ")[1]);
-      o = objs.get(id);
-      this.id = String(id);
-    };
-    this.goto(p);
+    // Wie in Live: Ziel nur über die Eigenschaften id und path wechselbar (kein goto mit "id n").
+    let o, cur;
+    const point = (id) => { cur = id; o = objs.get(id); };
+    Object.defineProperty(this, "id", { get: () => String(o ? cur : 0), set: (v) => point(Number(v)) });
+    Object.defineProperty(this, "path", { set: (q) => point(
+      q === "this_device" ? sirens : q === "this_device canonical_parent" ? 1 : q === "live_set" ? 0 : Number(q.split(" ")[1])) });
+    this.path = p;
     this.get = (k) => (Array.isArray(o[k]) ? o[k].flatMap((x) => ["id", x]) : [o[k]]);
     this.getstring = (k) => String(o[k]);
     this.set = (k, v) => { o[k] = v; };
