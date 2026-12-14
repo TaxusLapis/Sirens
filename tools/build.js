@@ -6,7 +6,7 @@ const path = require("node:path");
 
 const ROOT = path.join(__dirname, "..");
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p));
-const ICONS = ["mandrake", "panda", "moodeng"]; // Stufe 1–3; live.js wechselt calm/threat
+const ICONS = ["panda", "moodeng", "mandrake"]; // Stufe 1–3; live.js wechselt calm/threat
 const PICTURES = ICONS.flatMap((n) => [n + "_calm.png", n + "_threat.png"]);
 const START_PICTURES = ICONS.map((n, i) => n + (i === 0 ? "_threat.png" : "_calm.png"));
 

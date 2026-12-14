@@ -122,7 +122,7 @@ test("MIDI: Kette endet vor dem Instrument, kein Limiter", () => {
 test("Wildheit: gewählte Stufe zeigt threat, die anderen calm", () => {
   const L = fakeLive("audio", [], []);
   L.ctx.stage(1);
-  assert.deepEqual(JSON.parse(JSON.stringify(L.out.at(-1))), [0, ["stagepics", "mandrake_calm.png", "panda_threat.png", "moodeng_calm.png"]]);
+  assert.deepEqual(JSON.parse(JSON.stringify(L.out.at(-1))), [0, ["stagepics", "panda_calm.png", "moodeng_threat.png", "mandrake_calm.png"]]);
 });
 
 test("Nur Parameter: Geräte bleiben, Werte ändern sich", () => {

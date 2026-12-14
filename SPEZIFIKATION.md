@@ -24,9 +24,9 @@ Zwei Max-for-Live-Geräte würfeln eine zufällige Kette aus Ableton-Werkseffekt
 - **A1 Kettenlänge:** Regler „Länge max“ X (1–16). Beim Würfeln wird n gleichverteilt aus 1…X gezogen.
 - **A2 Wiederholungen:** Regler „Wdh. max“ W (1–16, wirkt höchstens bis X). Kein Effekt kommt öfter als W-mal vor. W = 1 heißt keine Duplikate.
 - **A3 Wildheit** (Schalter mit Icons; die gewählte Stufe zeigt ihr „threat“-Bild, die anderen ihr „calm“-Bild):
-  1. *Leise* (Mandrake): Parameter zufällig, aber Lautstärke-, Gain-, Drive-, Feedback- und Level-Parameter nie über ihrem Standardwert. Schutz-Limiter am Kettenende (nur Audio).
-  2. *Wild* (Roter Panda): alle Parameter voll zufällig plus Schutz-Limiter (nur Audio).
-  3. *Chaos* (Moo Deng): alles voll zufällig, kein Schutz.
+  1. *Leise* (Roter Panda): Parameter zufällig, aber Lautstärke-, Gain-, Drive-, Feedback- und Level-Parameter nie über ihrem Standardwert. Schutz-Limiter am Kettenende (nur Audio).
+  2. *Wild* (Moo Deng): alle Parameter voll zufällig plus Schutz-Limiter (nur Audio).
+  3. *Chaos* (Mandrake): alles voll zufällig, kein Schutz.
 - **A4 Stärke** (0–100 %): 100 % würfelt komplett neu, weniger variiert nur um den aktuellen Wert. Bei neu eingefügten Geräten ist das der Standardwert.
 - **A5 Würfeln:**
   - Knopf „Kette würfeln“, automatisierbar und auf MIDI mappbar.

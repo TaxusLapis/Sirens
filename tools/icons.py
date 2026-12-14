@@ -10,7 +10,7 @@ import sys
 
 from PIL import Image
 
-SOURCES = {  # Ausgabename: (calm-Datei, threat-Datei) – Stufe 1, 2, 3
+SOURCES = {  # Ausgabename: (calm-Datei, threat-Datei); Stufen-Reihenfolge steht in build.js
     "mandrake": ("mandrake calm.png", "mandrake threat.png"),
     "panda": ("panda calm.png", "pandathreat.png"),
     "moodeng": ("moo deng calm.png", "moo deng threat.png"),

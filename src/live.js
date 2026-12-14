@@ -138,7 +138,7 @@ function lock(k) {
 function maxlen(v) { settings.maxlen = Math.max(1, Math.round(v)); }
 function maxrep(v) { settings.maxrep = Math.max(1, Math.round(v)); }
 function strength(v) { settings.strength = Math.max(0, Math.min(1, v / 100)); }
-var STAGE_ICONS = ["mandrake", "panda", "moodeng"];
+var STAGE_ICONS = ["panda", "moodeng", "mandrake"];
 function stage(v) { // Schalter liefert 0..2; gewählte Stufe zeigt ihr „threat“-Bild, die anderen „calm“
   settings.stage = Math.round(v) + 1;
   outlet(0, ["stagepics"].concat(STAGE_ICONS.map(function (n, i) {
