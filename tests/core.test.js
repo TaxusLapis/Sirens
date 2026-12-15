@@ -7,8 +7,8 @@ function seq(...vals) { let i = 0; return () => vals[i++ % vals.length]; }
 const item = (id, name) => ({ id, info: c.parseName(name) });
 
 test("Namensmarker hin und zurück", () => {
-  assert.deepEqual(c.parseName("Echo"), { base: "Echo", managed: false, limiter: false, lock: "" });
-  assert.deepEqual(c.parseName("Echo [S<]"), { base: "Echo", managed: true, limiter: false, lock: "<" });
+  assert.deepEqual(c.parseName("Echo"), { base: "Echo", managed: false, limiter: false, rack: false, lock: "" });
+  assert.deepEqual(c.parseName("Echo [S<]"), { base: "Echo", managed: true, limiter: false, rack: false, lock: "<" });
   assert.equal(c.parseName("My [Rack]").base, "My [Rack]"); // fremde Klammern bleiben Name
   for (const n of ["Echo", "Echo [S]", "Reverb [=]", "Limiter [SL]", "Pitch [S>]"])
     assert.equal(c.formatName(c.parseName(n)), n);
@@ -70,6 +70,11 @@ test("Stufen 1–2 vermeiden Stille: Pegel nicht tief, Mute aus, keine stummen E
   assert.ok(!c.poolFor(c.AUDIO_EFFECTS, 2).includes("Gate"));
   assert.ok(c.poolFor(c.AUDIO_EFFECTS, 3).includes("Gate"));
   assert.ok(!c.MIDI_EFFECTS.includes("Scale"));
+});
+
+test("Gruppe wird nur am Sirens-Zeichen erkannt", () => {
+  assert.equal(c.parseName(c.RACK_NAME).rack, true);
+  assert.equal(c.parseName("Reverb [R]").rack, false); // Namenszusatz des Nutzers
 });
 
 test("shouldRandomize überspringt Device On und gesperrte Parameter", () => {

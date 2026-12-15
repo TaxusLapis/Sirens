@@ -15,7 +15,7 @@ Zwei Max-for-Live-Geräte würfeln eine zufällige Kette aus Ableton-Werkseffekt
 |---|---|---|
 | Form | Max-for-Live-Gerät statt VST3 | Nur über die Live-Schnittstelle (`Track.insert_device`) lassen sich Ableton-Werkseffekte einfügen; ein VST kann das nicht. |
 | Live-Version | 12.3 oder neuer | `insert_device` gibt es erst seit Live 12.3. |
-| Effekt-Pool | alle nativen Werkseffekte des Typs | Racks, Max-for-Live-Werksgeräte (LFO, Shaper, Note Echo …) kann `insert_device` nicht; External Audio Effect fehlt bewusst (schickt Audio an die Hardware); Scale (MIDI) fehlt auf Wunsch. |
+| Effekt-Pool | alle nativen Werkseffekte des Typs | Max-for-Live-Werksgeräte (LFO, Shaper, Note Echo …) kann `insert_device` nicht; leere Racks hätten keine Wirkung; External Audio Effect fehlt bewusst (schickt Audio an die Hardware); Scale (MIDI) fehlt auf Wunsch. |
 | Code | JavaScript im `v8.codebox` (Max 9) | Code steckt in der Gerätedatei, keine Zusatzdateien. Reine Logik (`src/core.js`) ist ohne Live in Node testbar. |
 | Gedächtnis | Marker im Gerätenamen | Der Name wird mit dem Live-Set gespeichert und ist sichtbar. Ids der Live-API sind nicht dauerhaft. |
 
@@ -38,6 +38,8 @@ Zwei Max-for-Live-Geräte würfeln eine zufällige Kette aus Ableton-Werkseffekt
   - *Eigene:* Nur von Sirens eingefügte Geräte werden ersetzt. Andere Geräte bleiben, wo sie sind.
   - *Alle rechts:* Alle nicht fixierten Geräte rechts von Sirens werden ersetzt.
 - **A8 Fixierung:** Gerät in der horizontalen Kettenleiste anklicken, dann *frei*, *Ort* (bleibt auf seinem Platz), *Anfang* (direkt nach Sirens) oder *Ende* (ans Kettenende). Fixierte Geräte und ihre Parameter bleiben beim Würfeln unverändert.
+- **A9 Gruppe:** Die Kette liegt in einem Effect Rack direkt hinter Sirens, das beim ersten Würfeln entsteht und danach bleibt. Fixierte Geräte außerhalb kommen beim Würfeln mit hinein; fremde, nicht fixierte Geräte bleiben bei Bereich *Eigene* daneben stehen. Lässt sich das Rack nicht anlegen, bleibt die alte Kette unverändert.
+- **A10 Bypass:** Ein Feld an/AUS je Gerät und eines für die ganze Gruppe; geschaltet wird der Live-Parameter „Device On“. Direkt in Live geschaltete Geräte zeigt Sirens spätestens nach einer halben Sekunde richtig an.
 
 ## 4 Namensmarker
 
@@ -47,6 +49,7 @@ Zwei Max-for-Live-Geräte würfeln eine zufällige Kette aus Ableton-Werkseffekt
 | `Echo [S=]` / `[S<]` / `[S>]` | von Sirens eingefügt, fixiert: Ort / Anfang / Ende |
 | `Mein EQ [=]` | eigenes Gerät, fixiert (geht auch durch Umbenennen von Hand) |
 | `Limiter [SL]` | Schutz-Limiter, wird bei jedem Würfeln neu gesetzt |
+| `Sirens-Kette [SR]` | Gruppe (Rack) mit der Kette |
 
 ## 5 Dateien
 
@@ -61,5 +64,6 @@ Zwei Max-for-Live-Geräte würfeln eine zufällige Kette aus Ableton-Werkseffekt
 ## 6 Offene Punkte (erst in Ableton prüfbar)
 
 - Erster Start der erzeugten `.amxd`-Dateien in Live 12.3 (in 12.2.7 laden sie, Würfeln meldet dort „Braucht Live 12.3“).
-- Kodierung von Objekt-Argumenten bei `Song.move_device` aus JavaScript (`"id", n`); nötig nur für die Fixierungen *Anfang* und *Ende*.
+- Kodierung von Objekt-Argumenten bei `Song.move_device` aus JavaScript (`"id", n`); nötig nur für fixierte Geräte.
+- Anlegen und Füllen der Gruppe (`insert_device` mit „Audio/MIDI Effect Rack“, `insert_chain`) in echtem Live.
 - `LiveAPI.getstring` im v8-Objekt.

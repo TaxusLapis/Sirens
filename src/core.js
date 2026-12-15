@@ -2,8 +2,8 @@
 // Wird beim Bauen zusammen mit live.js in das v8.codebox-Objekt der Geräte kopiert.
 
 // Native Live-12.3-Werkseffekte, die Track.insert_device einfügen kann.
-// Weggelassen: Racks, Max-for-Live-Geräte (Align Delay, LFO, …) und External Audio Effect,
-// weil insert_device sie nicht kann bzw. letzterer Audio an die Hardware schickt.
+// Weggelassen: Racks (leer ohne Wirkung), Max-for-Live-Geräte (Align Delay, LFO, …), die
+// insert_device nicht kann, und External Audio Effect, weil er Audio an die Hardware schickt.
 var AUDIO_EFFECTS = [
   "Amp", "Auto Filter", "Auto Pan-Tremolo", "Auto Shift", "Beat Repeat", "Cabinet",
   "Channel EQ", "Chorus-Ensemble", "Compressor", "Corpus", "Delay", "Drum Buss",
@@ -26,17 +26,19 @@ function poolFor(pool, stage) {
 }
 
 // Marker im Gerätenamen, z. B. "Echo [S]" oder "Reverb [S<]".
-//   S = von Sirens eingefügt, L = Schutz-Limiter,
+//   S = von Sirens eingefügt, L = Schutz-Limiter, R = Gruppe (Rack), in der die Kette liegt,
 //   = fixiert an Ort und Stelle, < fixiert am Anfang, > fixiert am Ende.
-var TAG_RE = /^(.*?)\s\[([SL=<>]+)\]$/;
+var TAG_RE = /^(.*?)\s\[([SLR=<>]+)\]$/;
+var RACK_NAME = "Sirens-Kette [SR]";
 var LOCKS = ["", "=", "<", ">"]; // Reihenfolge wie der Fixierungs-Schalter
 
 function parseName(name) {
   var m = TAG_RE.exec(name);
-  if (!m) return { base: name, managed: false, limiter: false, lock: "" };
+  if (!m) return { base: name, managed: false, limiter: false, rack: false, lock: "" };
   var f = m[2];
   var lock = f.indexOf("<") >= 0 ? "<" : f.indexOf(">") >= 0 ? ">" : f.indexOf("=") >= 0 ? "=" : "";
-  return { base: m[1], managed: f.indexOf("S") >= 0, limiter: f.indexOf("L") >= 0, lock: lock };
+  var managed = f.indexOf("S") >= 0;
+  return { base: m[1], managed: managed, limiter: f.indexOf("L") >= 0, rack: managed && f.indexOf("R") >= 0, lock: lock };
 }
 
 function formatName(info) {
@@ -74,7 +76,7 @@ function isRemovable(info, scope) {
   return scope === 1 || info.managed;
 }
 
-// Plant die neue Reihenfolge des Bereichs rechts von Sirens.
+// Plant die neue Reihenfolge der Kette in der Sirens-Gruppe.
 // items: [{id, info}] in aktueller Reihenfolge; newNames: neu einzufügende Effekte.
 // Ergebnis: remove = zu löschende ids, order = [{id}|{insert:name, limiter?}] Ziel-Reihenfolge.
 function planLayout(items, newNames, scope, wantLimiter) {
@@ -133,7 +135,7 @@ function shouldRandomize(p) {
 if (typeof module !== "undefined") {
   module.exports = {
     AUDIO_EFFECTS: AUDIO_EFFECTS, MIDI_EFFECTS: MIDI_EFFECTS, SAFETY_LIMITER: SAFETY_LIMITER, LOCKS: LOCKS, poolFor: poolFor,
-    parseName: parseName, formatName: formatName, chainLabel: chainLabel, randInt: randInt, pickEffects: pickEffects,
+    RACK_NAME: RACK_NAME, parseName: parseName, formatName: formatName, chainLabel: chainLabel, randInt: randInt, pickEffects: pickEffects,
     isRemovable: isRemovable, planLayout: planLayout, randomValue: randomValue, shouldRandomize: shouldRandomize
   };
 }

@@ -121,31 +121,40 @@ function buildPatcher(kind, code) {
   wire(enumParam("Scope", "Bereich", ["Eigene", "Alle rechts"], 0, [340, 120, 110, 15], [144, 130, 110, 15]), "scope", 120);
 
   // Spalte 3: Kette (horizontal, Gerät anklicken), Fixierung, Automatik, Status
-  label("Kette (Gerät anklicken)", [264, 3, 368, 16]);
-  const chain = box({ maxclass: "tab", tabs: ["(leer)"], mode: 0, truncate: 1, rounded: 2, fontname: "Arial", fontsize: 9.0,
-    numinlets: 1, numoutlets: 3, outlettype: ["int", "", ""], parameter_enable: 0,
-    patching_rect: [480, 20, 368, 20], presentation: 1, presentation_rect: [264, 20, 368, 20] });
+  label("Kette (Gerät anklicken, darunter an/aus)", [264, 3, 260, 16]);
+  const tabRow = (tabs, rect, pres, extra) => box(Object.assign({ maxclass: "tab", tabs, mode: 0, truncate: 1, rounded: 2,
+    fontname: "Arial", fontsize: 9.0, numinlets: 1, numoutlets: 3, outlettype: ["int", "", ""], parameter_enable: 0,
+    patching_rect: rect, presentation: 1, presentation_rect: pres }, extra));
+  const chain = tabRow(["(leer)"], [480, 20, 368, 20], [264, 20, 368, 20]);
   const sel = obj("prepend select", [480, 50, 90, 20], 1, 1); link(chain, sel); link(sel, js);
-  label("Fixierung", [264, 44, 196, 16]);
-  const lock = enumParam("Lock", "Fixierung", ["frei", "Ort", "Anfang", "Ende"], 0, [480, 80, 196, 16], [264, 60, 196, 16],
+  // Bypass: gleich breite Felder unter der Kette; button = Taster, der Zustand steht in der Beschriftung.
+  const bypass = tabRow(["-"], [480, 220, 368, 16], [264, 41, 368, 16], { button: 1 });
+  const bypassPre = obj("prepend toggle", [480, 245, 90, 20], 1, 1); link(bypass, bypassPre); link(bypassPre, js);
+  const all = tabRow(["Kette: keine"], [480, 275, 104, 16], [528, 2, 104, 16], { button: 1 });
+  const allPre = obj("prepend toggleall", [480, 300, 100, 20], 1, 1); link(all, allPre); link(allPre, js);
+
+  label("Fixierung", [264, 60, 196, 16]);
+  const lock = enumParam("Lock", "Fixierung", ["frei", "Ort", "Anfang", "Ende"], 0, [480, 80, 196, 16], [264, 76, 196, 16],
     {}, { parameter_invisible: 2, parameter_initial_enable: 0 }); // Zustand steckt im Gerätenamen
   const lockPre = obj("prepend lock", [480, 100, 80, 20], 1, 1); link(lock, lockPre); link(lockPre, js);
 
-  label("Automatisch würfeln", [264, 84, 196, 16]);
-  wire(enumParam("Auto", "Auto", ["Aus", "An"], 0, [480, 130, 60, 15], [264, 100, 60, 15]), "auto", 140);
-  wire(intParam("Interval", "Intervall", 1, 64, 4, [550, 130, 40, 15], [330, 100, 40, 15]), "interval", 160);
-  wire(enumParam("Unit", "Einheit", ["Takte", "Sek."], 0, [600, 130, 86, 15], [374, 100, 86, 15]), "unit", 180);
+  label("Automatisch würfeln", [264, 96, 196, 16]);
+  wire(enumParam("Auto", "Auto", ["Aus", "An"], 0, [480, 130, 60, 15], [264, 112, 60, 15]), "auto", 140);
+  wire(intParam("Interval", "Intervall", 1, 64, 4, [550, 130, 40, 15], [330, 112, 40, 15]), "interval", 160);
+  wire(enumParam("Unit", "Einheit", ["Takte", "Sek."], 0, [600, 130, 86, 15], [374, 112, 86, 15]), "unit", 180);
 
-  const status = label("", [264, 124, 368, 40], { fontname: "Arial", linecount: 2 });
+  const status = label("", [264, 132, 368, 32], { fontname: "Arial", linecount: 2 });
 
   // Rückweg aus v8: Kette beschriften und markieren, Fixierung, Statuszeile, Wildheitsbilder
-  const route = obj("route chain chainsel lockstate info stagepics", [20, 560, 260, 20], 1, 6);
+  const route = obj("route chain chainsel lockstate info stagepics onstates rackon", [20, 560, 340, 20], 1, 8);
   link(js, route);
   const setTabs = obj("prepend tabs", [20, 590, 80, 20], 1, 1); link(route, setTabs, 0); link(setTabs, chain);
   const setChain = obj("prepend set", [110, 590, 70, 20], 1, 1); link(route, setChain, 1); link(setChain, chain);
   const setLock = obj("prepend set", [190, 590, 70, 20], 1, 1); link(route, setLock, 2); link(setLock, lock);
   const setInfo = obj("prepend set", [270, 590, 70, 20], 1, 1); link(route, setInfo, 3); link(setInfo, status);
   const unpack = obj("unpack s s s", [350, 590, 80, 20], 1, 3, ["", "", ""]); link(route, unpack, 4);
+  const setBypass = obj("prepend tabs", [600, 590, 80, 20], 1, 1); link(route, setBypass, 5); link(setBypass, bypass);
+  const setAll = obj("prepend tabs", [690, 590, 80, 20], 1, 1); link(route, setAll, 6); link(setAll, all);
   stagePics.forEach((pic, i) => {
     const set = obj("prepend pic", [350 + i * 75, 620, 70, 20], 1, 1); link(unpack, set, i); link(set, pic);
   });

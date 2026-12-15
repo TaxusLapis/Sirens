@@ -5,20 +5,24 @@ outlets = 1;
 
 var KIND = "__KIND__";
 var POOL = KIND === "midi" ? MIDI_EFFECTS : AUDIO_EFFECTS;
+var RACK = KIND === "midi" ? "MIDI Effect Rack" : "Audio Effect Rack";
 var EFFECT_TYPE = KIND === "midi" ? 4 : 2; // Device.type: 2 = Audio-Effekt, 4 = MIDI-Effekt
 
 var settings = { maxlen: 4, maxrep: 1, strength: 1, stage: 1, scope: 0, auto: 0, unit: 0, interval: 4 };
-var ready = false, settled = false, busy = false, tooOld = false, selectedId = 0, chainIds = [];
-var rollTask = null, paramTask = null, refreshTask = null, timerTask = null, jobTask = null, jobs = [];
+var ready = false, settled = false, busy = false, tooOld = false, selectedId = 0;
+var chainIds = [], onIds = [], rackOnId = 0, rackIds = "", shownStates = ""; // zuletzt angezeigter Stand
+var rollTask = null, paramTask = null, refreshTask = null, timerTask = null, jobTask = null, watchTask = null, jobs = [];
 var deviceObserver = null, timeObserver = null, lastBlock = null;
 // Wenige, wiederverwendete Live-API-Objekte: Jedes Objekt meldet sich bei Live an und wird bei
 // jeder Änderung der Gerätekette benachrichtigt. Tausende davon ließen Live stocken.
-var me = null, parent = null, song = null, cur = null, pcur = null;
+// track = Spur (oder Kette), in der Sirens liegt; rackChain = Kette innerhalb der Sirens-Gruppe.
+var me = null, track = null, rackChain = null, song = null, cur = null, pcur = null;
 
 // ---------- Hilfen ----------
 // Ziel wechseln wie Abletons eigener M4L-Code (M4L.chooser.js): id bzw. path setzen; goto("id n") greift nicht.
 function at(api, id) { api.id = id; return api; }
-function idsOf(list) { // ["id", 3, "id", 7] -> [3, 7]
+function idsOf(list) { // ["id", 3, "id", 7] -> [3, 7]; leer, wenn das Ziel gerade gelöscht wurde
+  if (!list) return [];
   var out = [];
   for (var i = 0; i < list.length; i++) if (list[i] === "id") out.push(Number(list[i + 1]));
   return out;
@@ -26,21 +30,31 @@ function idsOf(list) { // ["id", 3, "id", 7] -> [3, 7]
 function str(api, prop) { return String(api.getstring(prop)).replace(/^"(.*)"$/, "$1"); }
 function num(api, prop) { return Number(api.get(prop)); }
 function info(text) { outlet(0, "info", text); }
-function deviceIds() { return idsOf(parent.get("devices")); }
+function deviceIds(container) { return idsOf(container.get("devices")); }
 
-// Bereich rechts von Sirens: alle direkt folgenden Geräte desselben Effekt-Typs.
+// Richtet rackChain auf die erste Kette der Gruppe; false, wenn sie (noch) keine hat.
+function openRack(id) {
+  var chains = idsOf(at(cur, id).get("chains"));
+  if (chains.length) at(rackChain, chains[0]);
+  return chains.length > 0;
+}
+
+// Alle Effekte rechts von Sirens in Signalreihenfolge: Inhalt der Sirens-Gruppe und lose Geräte daneben.
 function region() {
-  parent.path = "this_device canonical_parent"; // falls Sirens auf eine andere Spur gezogen wurde
-  var ids = deviceIds();
+  track.path = "this_device canonical_parent"; // falls Sirens auf eine andere Spur gezogen wurde
+  var ids = deviceIds(track);
   var start = ids.indexOf(Number(me.id));
   if (start < 0) return null;
-  var items = [];
+  var r = { start: start + 1, rack: 0, items: [] };
+  function add(id, inRack) { r.items.push({ id: id, info: parseName(str(at(cur, id), "name")), inRack: inRack }); }
   for (var i = start + 1; i < ids.length; i++) {
-    at(cur, ids[i]);
-    if (num(cur, "type") !== EFFECT_TYPE) break; // z. B. Instrument hinter Sirens MIDI
-    items.push({ id: ids[i], info: parseName(str(cur, "name")) });
+    if (num(at(cur, ids[i]), "type") !== EFFECT_TYPE) break; // z. B. Instrument hinter Sirens MIDI
+    if (!parseName(str(cur, "name")).rack) { add(ids[i], false); continue; }
+    if (r.rack) continue; // Kopie der Gruppe: gehört dem Nutzer, bleibt unangetastet
+    r.rack = ids[i];
+    if (openRack(r.rack)) deviceIds(rackChain).forEach(function (id) { add(id, true); });
   }
-  return { start: start + 1, items: items };
+  return r;
 }
 
 function randomizeParams(pids) {
@@ -74,13 +88,30 @@ function runJob() {
   cur.id = 0; pcur.id = 0; // nichts mehr verfolgen, sonst meldet Live jede Kettenänderung an diese Objekte
 }
 
-function insertAt(entry, index) {
-  var before = deviceIds().length;
-  try { parent.call("insert_device", entry.insert, index); } catch (e) { /* unten geprüft */ }
-  var ids = deviceIds();
-  if (ids.length === before) { info(entry.insert + " ließ sich nicht einfügen"); return 0; }
-  at(cur, ids[index]).set("name", formatName({ base: str(cur, "name"), managed: true, limiter: !!entry.limiter, lock: "" }));
-  return ids[index];
+// Fügt ein Gerät ein und liefert seine id, 0 bei Misserfolg.
+function insertDevice(container, name, index) {
+  var before = deviceIds(container);
+  try { container.call("insert_device", name, index); } catch (e) { /* unten geprüft */ }
+  return deviceIds(container).filter(function (id) { return before.indexOf(id) < 0; })[0] || 0;
+}
+
+// Sorgt für die Gruppe direkt hinter Sirens und richtet rackChain darauf.
+function ensureRack(r) {
+  if (!r.rack) {
+    r.rack = insertDevice(track, RACK, r.start);
+    if (!r.rack) return false;
+    at(cur, r.rack).set("name", RACK_NAME);
+  }
+  if (openRack(r.rack)) return true;
+  at(cur, r.rack).call("insert_chain"); // ein leeres Rack hat noch keine Kette
+  return openRack(r.rack);
+}
+
+function deleteDevice(id) {
+  [rackChain, track].forEach(function (container) {
+    var i = deviceIds(container).indexOf(id);
+    if (i >= 0) container.call("delete_device", i);
+  });
 }
 
 // ---------- Würfeln ----------
@@ -93,23 +124,24 @@ function doRoll() {
   jobs = [];
   var n = randInt(1, settings.maxlen, Math.random);
   var names = pickEffects(poolFor(POOL, settings.stage), n, Math.min(settings.maxrep, settings.maxlen), Math.random);
-  var plan = planLayout(r.items, names, settings.scope, KIND === "audio" && settings.stage < 3);
-  var pos = r.start, fresh = [];
-  jobs.push(function () {
-    for (var i = r.items.length - 1; i >= 0; i--) // von rechts löschen, damit Indizes stimmen
-      if (plan.remove.indexOf(r.items[i].id) >= 0) parent.call("delete_device", r.start + i);
+  // In die Gruppe gehört alles, was schon darin liegt oder fixiert ist; fremde lose Geräte bleiben daneben.
+  var items = r.items.filter(function (it) { return it.inRack || it.info.lock || isRemovable(it.info, settings.scope); });
+  var plan = planLayout(items, names, settings.scope, KIND === "audio" && settings.stage < 3);
+  var pos = 0, fresh = [];
+  jobs.push(function () { // vor dem Löschen: ohne Gruppe bleibt die alte Kette stehen
+    if (!ensureRack(r)) throw new Error("Gruppe ließ sich nicht anlegen, Kette bleibt unverändert");
   });
+  jobs.push(function () { plan.remove.forEach(deleteDevice); });
   plan.order.forEach(function (entry) {
     jobs.push(function () {
       if (entry.insert) {
-        var id = insertAt(entry, pos);
-        if (!id) return;
+        var id = insertDevice(rackChain, entry.insert, pos);
+        if (!id) return info(entry.insert + " ließ sich nicht einfügen");
+        at(cur, id).set("name", formatName({ base: str(cur, "name"), managed: true, limiter: !!entry.limiter, lock: "" }));
         if (!entry.limiter) fresh.push(id);
-        pos++;
-        return;
+      } else if (deviceIds(rackChain).indexOf(entry.id) !== pos) { // Platz in der Gruppe tauschen oder in sie hineinholen
+        song.call("move_device", "id", entry.id, "id", Number(rackChain.id), pos);
       }
-      // Fixierte Geräte rücken nur nach links (alles davor ist schon fertig).
-      if (deviceIds().indexOf(entry.id) !== pos) song.call("move_device", "id", entry.id, "id", Number(parent.id), pos);
       pos++;
     });
   });
@@ -138,16 +170,46 @@ function doRollParams() {
 function roll() { if (ready) rollTask.schedule(0); }
 function rollparams() { if (ready) paramTask.schedule(0); }
 
-// ---------- Kette anzeigen, Gerät wählen, fixieren ----------
+// ---------- Kette anzeigen, Gerät wählen, fixieren, abschalten ----------
 function refresh() {
   if (!ready || busy) return;
   var r = region();
   if (!r) return;
   chainIds = r.items.map(function (it) { return it.id; });
+  onIds = chainIds.map(onParam);
+  rackOnId = r.rack ? onParam(r.rack) : 0;
+  rackIds = rackOnId ? deviceIds(rackChain).join() : "";
   outlet(0, ["chain"].concat(r.items.length ? r.items.map(function (it, i) { return chainLabel(it.info, i); }) : ["(leer)"]));
   if (chainIds.indexOf(selectedId) < 0) selectedId = chainIds.length ? chainIds[0] : 0;
   if (chainIds.length) outlet(0, "chainsel", chainIds.indexOf(selectedId));
   sendLockState();
+  shownStates = "";
+  sendOnStates();
+}
+
+// Bypass: der erste Parameter jedes Geräts ist sein Ein/Aus-Schalter („Device On“), auch bei der Gruppe.
+function onParam(id) { return idsOf(at(cur, id).get("parameters"))[0] || 0; }
+function isOn(pid) { return num(at(pcur, pid), "value") === 1; }
+function flip(pid) { if (pid) { pcur.set("value", isOn(pid) ? 0 : 1); sendOnStates(); } }
+function toggle(i) { flip(onIds[i]); }
+function toggleall() { if (rackOnId) flip(rackOnId); else info("Noch keine Gruppe: erst Kette würfeln"); }
+
+function sendOnStates() {
+  var rack = !rackOnId ? "Kette: keine" : isOn(rackOnId) ? "Kette: an" : "Kette: AUS";
+  var each = onIds.length ? onIds.map(function (pid) { return isOn(pid) ? "an" : "AUS"; }) : ["-"];
+  var states = rack + "," + each.join();
+  if (states === shownStates) return;
+  shownStates = states;
+  outlet(0, "rackon", rack);
+  outlet(0, ["onstates"].concat(each));
+}
+
+// Zweimal je Sekunde: in Live selbst geschaltete oder in der Gruppe geänderte Geräte nachziehen.
+function watch() {
+  if (!ready || busy) return;
+  if (rackOnId && deviceIds(rackChain).join() !== rackIds) return refresh();
+  sendOnStates();
+  pcur.id = 0;
 }
 
 function sendLockState() {
@@ -208,7 +270,8 @@ function onSongTime(args) {
 function init() { // kommt von live.thisdevice, erst dann ist die Live-API nutzbar
   if (ready) return;
   me = new LiveAPI("this_device");
-  parent = new LiveAPI("this_device canonical_parent");
+  track = new LiveAPI("this_device canonical_parent");
+  rackChain = new LiveAPI("this_device canonical_parent"); // zeigt nach openRack auf die Kette der Gruppe
   song = new LiveAPI("live_set");
   cur = new LiveAPI("this_device");
   pcur = new LiveAPI("this_device");
@@ -217,6 +280,7 @@ function init() { // kommt von live.thisdevice, erst dann ist die Live-API nutzb
   refreshTask = new Task(refresh);
   timerTask = new Task(doRoll);
   jobTask = new Task(runJob);
+  watchTask = new Task(watch);
   timeObserver = new LiveAPI(onSongTime, "live_set");
   timeObserver.property = "current_song_time";
   deviceObserver = new LiveAPI(function () { if (ready) refreshTask.schedule(0); }, "this_device canonical_parent");
@@ -227,6 +291,8 @@ function init() { // kommt von live.thisdevice, erst dann ist die Live-API nutzb
   ready = true;
   refresh();
   restartTimer();
+  watchTask.interval = 500;
+  watchTask.repeat(-1);
   // Beim Laden senden alle Regler ihren Wert erneut; erst danach würfelt ein Stufenwechsel.
   new Task(function () { settled = true; }).schedule(200);
   if (tooOld) info("Braucht Live 12.3 oder neuer (läuft: " + major + "." + minor + ")");
